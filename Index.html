@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Brawl Stars Web</title>
+
+  <!-- Configurações PWA (Para rodar como App) -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#000000">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; font-family: 'Arial', sans-serif; }
+    body { background-color: #121212; color: #fff; text-align: center; overflow: hidden; height: 100vh; display: flex; justify-content: center; align-items: center; }
+    
+    .screen { display: none; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 20px; }
+    .active { display: flex; }
+
+    /* Estilo Telas e Inputs */
+    input { padding: 12px; border-radius: 8px; border: none; font-size: 16px; margin-bottom: 15px; text-align: center; width: 80%; max-width: 300px; }
+    button { background: #ffcc00; color: #000; font-weight: bold; padding: 12px 24px; border: none; border-radius: 12px; font-size: 18px; cursor: pointer; box-shadow: 0 4px #c79f00; active { transform: translateY(2px); } }
+
+    /* Dashboard / Status */
+    .stats-bar { display: flex; gap: 15px; margin-bottom: 20px; background: rgba(255, 255, 255, 0.1); padding: 10px 20px; border-radius: 20px; }
+    .stat-item { font-size: 16px; font-weight: bold; }
+
+    /* Canvas do Jogo */
+    canvas { background: #2e7d32; border-radius: 12px; border: 4px solid #fff; max-width: 100%; max-height: 60vh; }
+  </style>
+</head>
+<body>
+
+  <!-- TELA 1: Primeiro Acesso (Registro) -->
+  <div id="setup-screen" class="screen">
+    <h2>Crie seu Perfil</h2>
+    <p style="margin-bottom: 15px; color: #aaa;">Escolha seu nome de Brawler</p>
+    <input type="text" id="username-input" placeholder="Digite seu Nick..." maxlength="15">
+    <button onclick="saveUser()">Começar Jogo</button>
+  </div>
+
+  <!-- TELA 2: Menu Principal -->
+  <div id="menu-screen" class="screen">
+    <h1 style="color: #ffcc00; margin-bottom: 10px;">BRAWL STARS WEB</h1>
+    
+    <div class="stats-bar">
+      <div class="stat-item">👤 <span id="user-display">Player</span></div>
+      <div class="stat-item">🏆 <span id="trophies-display">0</span></div>
+      <div class="stat-item">🪙 <span id="coins-display">0</span></div>
+    </div>
+
+    <button onclick="startGame()" style="font-size: 24px; padding: 15px 40px; margin-bottom: 10px;">JOGAR</button>
+    <button onclick="resetData()" style="background: #ff4444; color: white; box-shadow: 0 4px #990000; font-size: 12px; padding: 6px 12px;">Resetar Conta</button>
+  </div>
+
+  <!-- TELA 3: Arena de Jogo -->
+  <div id="game-screen" class="screen">
+    <canvas id="gameCanvas" width="360" height="480"></canvas>
+    <button onclick="quitGame()" style="margin-top: 15px; background: #555; color: white; box-shadow: none;">Sair da Partida</button>
+  </div>
+
+  <script>
+    // Dados Padrão
+    let userData = {
+      name: "",
+      trophies: 0,
+      coins: 100
+    };
+
+    // Inicialização da Tela
+    window.onload = () => {
+      const savedData = localStorage.getItem('brawl_user_data');
+      if (savedData) {
+        userData = JSON.parse(savedData);
+        showScreen('menu-screen');
+        updateUI();
+      } else {
+        showScreen('setup-screen');
+      }
+    };
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function saveUser() {
+      const nameInput = document.getElementById('username-input').value.trim();
+      if (!nameInput) return alert("Digite um nome válido!");
+      
+      userData.name = nameInput;
+      localStorage.setItem('brawl_user_data', JSON.stringify(userData));
+      updateUI();
+      showScreen('menu-screen');
+    }
+
+    function updateUI() {
+      document.getElementById('user-display').innerText = userData.name;
+      document.getElementById('trophies-display').innerText = userData.trophies;
+      document.getElementById('coins-display').innerText = userData.coins;
+    }
+
+    function resetData() {
+      if (confirm("Quer mesmo apagar sua conta?")) {
+        localStorage.removeItem('brawl_user_data');
+        location.reload();
+      }
+    }
+
+    // Lógica do Canvas (Jogo Simples)
+    let canvas = document.getElementById('gameCanvas');
+    let ctx = canvas.getContext('2d');
+    let gameLoop;
+    let player = { x: 160, y: 400, size: 20, color: '#00ccff' };
+
+    function startGame() {
+      showScreen('game-screen');
+      gameLoop = setInterval(drawGame, 1000 / 60);
+    }
+
+    function drawGame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // Desenha Jogador
+      ctx.fillStyle = player.color;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.size, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Texto de demonstração
+      ctx.fillStyle = "#fff";
+      ctx.font = "16px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("Controles de Toque no Canvas", canvas.width / 2, 50);
+    }
+
+    function quitGame() {
+      clearInterval(gameLoop);
+      // Ganha recompensas ao jogar
+      userData.trophies += 8;
+      userData.coins += 15;
+      localStorage.setItem('brawl_user_data', JSON.stringify(userData));
+      updateUI();
+      showScreen('menu-screen');
+    }
+  </script>
+</body>
+</html>
